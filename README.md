@@ -69,6 +69,13 @@ receives webhooks, the clients' ERPs, a Central Bank rate feed, and the e-invoic
 Ports are chosen to avoid others in use on the development machine, and the Compose project is
 named `uaevat`, so it does not touch other projects' containers.
 
+### Put it online
+
+[deploy/README.md](deploy/README.md) sets up a public try-it-out site with the demo year. It can run
+on this Mac through Tailscale Funnel (`deploy/mac.sh`), on one AWS EC2 server made from this Mac
+(`deploy/aws.sh`), or on any always-on Ubuntu server such as a free Oracle Cloud machine
+(`deploy/setup.sh`). On a server it resets every night.
+
 ### Rule packs and client rules
 
 Every client follows the firm's rule pack: the tax rules and the VAT201 form, held as data. On the Rule packs page an

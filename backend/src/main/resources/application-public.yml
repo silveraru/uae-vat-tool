@@ -1,0 +1,31 @@
+# The public try-it-out site (deploy/). Like dev, it builds the demo year and runs the demo stub, but it
+# faces the internet: the outbound guard stays on, Kafka and tracing are off, and uploads are capped.
+# Addresses of the other services come from environment variables set in deploy/docker-compose.yml.
+spring:
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+
+app:
+  seed:
+    enabled: true
+    demo-data: true
+  # Only the demo stub on this machine may be reached on an internal address. Everything else a visitor
+  # types as a webhook or connector URL must be public HTTPS.
+  outbound:
+    allow-internal: false
+    allowed-origins: http://localhost:18097
+  demo:
+    server:
+      port: 18097
+    dir: /data/demo
+  fx:
+    feed:
+      url: http://localhost:18097/fx/rates.csv
+  asp:
+    backfill-url: http://localhost:18097/asp
+  sftp:
+    inbox: /data/sftp-inbox
+  kafka:
+    enabled: false

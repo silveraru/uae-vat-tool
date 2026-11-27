@@ -1,0 +1,112 @@
+# The public try-it-out site on one server. Start it with deploy/setup.sh, which writes deploy/.env first.
+# Only the web server is reachable from outside, on ports 80 and 443. Everything else talks on the
+# compose network. Kafka, SFTP, Jaeger and the ASP simulator from the development stack are left out.
+name: uaevat-demo
+
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+      args:
+        SITE_URL: ${SITE_URL}
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-${SITE_URL}}
+      # Whose X-Forwarded headers to believe. Nobody's on a server; the tunnel's on a Mac (deploy/mac.sh).
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1/32}
+    # On a Mac behind a tunnel these are bound to 127.0.0.1 only, so nothing on the local network sees them.
+    ports: ["${HTTP_BIND:-80}:80", "${HTTPS_BIND:-443}:443", "${HTTPS_BIND:-443}:443/udp"]
+    volumes:
+      - caddydata:/data
+      - caddyconfig:/config
+    depends_on: [backend, keycloak]
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: public
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/uaevat
+      SPRING_DATASOURCE_USERNAME: vat_app
+      SPRING_DATASOURCE_PASSWORD: ${VAT_APP_PASSWORD}
+      SPRING_FLYWAY_URL: jdbc:postgresql://postgres:5432/uaevat
+      SPRING_FLYWAY_USER: vat_owner
+      SPRING_FLYWAY_PASSWORD: ${VAT_OWNER_PASSWORD}
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: "1025"
+      # Tokens name the public address as their issuer. The keys to check them are fetched inside the network.
+      APP_SECURITY_ISSUER: ${SITE_URL}/realms/uaevat
+      APP_SECURITY_JWK_SET_URI: http://keycloak:8080/realms/uaevat/protocol/openid-connect/certs
+      APP_STORAGE_ENDPOINT: http://minio:9000
+      APP_STORAGE_ACCESS_KEY: vatminio
+      APP_STORAGE_SECRET_KEY: ${MINIO_PASSWORD}
+      APP_CRYPTO_LOCAL_MASTER_KEY: ${MASTER_KEY}
+    volumes:
+      - backenddata:/data
+    depends_on:
+      postgres: { condition: service_healthy }
+      minio: { condition: service_started }
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16
+    shm_size: 1g
+    environment:
+      POSTGRES_DB: uaevat
+      POSTGRES_USER: vat_super
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      VAT_OWNER_PASSWORD: ${VAT_OWNER_PASSWORD}
+      VAT_APP_PASSWORD: ${VAT_APP_PASSWORD}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/01-init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vat_super -d uaevat"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:cee9a8e35885e93f14b3cb32960e5017aff74e2adfb52ba87c65003b0163886b
+    user: root
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: vatminio
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD}
+    volumes: [miniodata:/data]
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.2.5
+    command: start --import-realm
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HOSTNAME: ${SITE_URL}
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    volumes:
+      - ../infra/keycloak/uaevat-realm.json:/opt/keycloak/data/import/uaevat-realm.json:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: unless-stopped
+
+  # Catches the e-mails the app sends so they go nowhere. Not reachable from outside.
+  mailpit:
+    image: axllent/mailpit:v1.27.0
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  miniodata:
+  backenddata:
+  caddydata:
+  caddyconfig:

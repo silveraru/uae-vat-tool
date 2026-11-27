@@ -26,14 +26,15 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": [
-        "http://localhost:5183/*"
+        "http://localhost:5183/*",
+        "/*"
       ],
       "webOrigins": [
-        "http://localhost:5183"
+        "+"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5183/*"
+        "post.logout.redirect.uris": "+"
       },
       "protocol": "openid-connect"
     }

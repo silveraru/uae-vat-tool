@@ -1,0 +1,51 @@
+# One address for everything, so the front end, the API and the sign-in pages share an origin.
+# On a server, SITE_ADDRESS is the public https:// address and Caddy gets and renews the certificate
+# itself. Behind a tunnel (deploy/mac.sh), it is ":80": the tunnel holds the certificate and sends
+# plain HTTP, and its X-Forwarded headers are trusted so Keycloak knows visitors came in over HTTPS.
+{
+	servers {
+		trusted_proxies static {$TRUSTED_PROXIES}
+	}
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	request_body {
+		max_size 25MB
+	}
+
+	# Keycloak's admin console, its master realm and the self-service account pages stay unreachable.
+	# The account pages would let one visitor change a shared demo user's password or add a second factor.
+	# A handle block of its own, first, because Caddy runs handle blocks before a bare respond.
+	@private path /admin /admin/* /realms/master /realms/master/* /realms/uaevat/account /realms/uaevat/account/*
+	handle @private {
+		respond 404
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy backend:18090
+	}
+
+	handle /realms/* {
+		reverse_proxy keycloak:8080
+	}
+
+	handle /resources/* {
+		reverse_proxy keycloak:8080
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

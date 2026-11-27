@@ -3,6 +3,10 @@ package ae.vattool.platform.web;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -15,9 +19,21 @@ import org.springframework.stereotype.Component;
 public class OutboundUrlGuard {
 
     private final boolean allowInternal;
+    private final Set<String> allowedOrigins;
 
-    public OutboundUrlGuard(@Value("${app.outbound.allow-internal:false}") boolean allowInternal) {
+    /**
+     * @param allowedOrigins exact origins (scheme, host and port, such as {@code http://localhost:18097}) that
+     *                       pass even though they are internal. The public demo uses this to reach its own stub
+     *                       server and nothing else, instead of turning the guard off.
+     */
+    public OutboundUrlGuard(@Value("${app.outbound.allow-internal:false}") boolean allowInternal,
+                            @Value("${app.outbound.allowed-origins:}") List<String> allowedOrigins) {
         this.allowInternal = allowInternal;
+        this.allowedOrigins = allowedOrigins.stream()
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(s -> origin(URI.create(s)))
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     public void check(String url) {
@@ -30,7 +46,7 @@ public class OutboundUrlGuard {
         if (uri.getHost() == null || uri.getScheme() == null) {
             throw DomainException.invalid("URL_INVALID", "That is not a valid URL");
         }
-        if (allowInternal) {
+        if (allowInternal || (uri.getRawUserInfo() == null && allowedOrigins.contains(origin(uri)))) {
             return;
         }
         if (!"https".equalsIgnoreCase(uri.getScheme())) {
@@ -45,6 +61,14 @@ public class OutboundUrlGuard {
         } catch (UnknownHostException e) {
             throw DomainException.invalid("URL_UNRESOLVED", "That host name cannot be resolved");
         }
+    }
+
+    /** Scheme, host and port, lower-cased, with the scheme's default port filled in. */
+    private static String origin(URI uri) {
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
+        int port = uri.getPort() != -1 ? uri.getPort() : "https".equals(scheme) ? 443 : "http".equals(scheme) ? 80 : -1;
+        return scheme + "://" + host + ":" + port;
     }
 
     static boolean isInternal(InetAddress a) {
