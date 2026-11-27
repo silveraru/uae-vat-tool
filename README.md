@@ -87,6 +87,38 @@ In the demo, the firm has signed off the shipped pack and an edit of its own, wh
 as entertainment. Every client has signed-off rules of its own, and Falcon has a draft for next month, waiting for
 sign-off, that switches off the diesel check.
 
+### Load a client's own file
+
+Clients rarely send data in the upload template. On a period's Data tab, the *A client's own file* card takes a
+file as it came. That can be a CSV or text export with any common separator and character set, Windows Arabic
+included, or a workbook with several sheets and title lines above the columns.
+
+1. **Read the file.** Its columns are matched to template fields by name, in English or Arabic. The date and number
+   formats are worked out from the values.
+2. **Check it.** Every row runs through the same checks and ledger as a load, and nothing is kept. The check shows:
+   - rows read and skipped;
+   - values that could not be read, with the client's own row numbers;
+   - totals by month, to compare with the client's;
+   - what would be rejected or held.
+3. **Load it.** The mapping is saved as a layout for that client, and each change is a new version.
+
+The client's next file loads in one step, because the saved layout is recognised by its column names, even when a
+report's title grows by a line. Each load does three things:
+- keeps the client's file as the evidence;
+- names the layout version that read it;
+- records each row under its row number in the client's file.
+
+If a mapping was wrong, load the same file again with the corrected layout. The earlier reading's open problems close.
+With a tick, the documents only that reading produced are taken out. Documents in a locked period are left for the
+corrections flow. The client page lists every layout and its versions.
+
+In the demo, each client's sales arrive as its own export:
+- Al Noor's point-of-sale workbook;
+- Falcon's semicolon export with decimal commas;
+- Desert Rose's billing listing, with dates written 05-Jan-2027;
+- Zarina's day book, where credit notes are negative lines;
+- Jebel Ali's listing, with Arabic column names.
+
 ### Feed in e-invoices
 
 The real ASP platform is not connected. The simulator publishes events to Kafka from an AR or AP file,
@@ -104,7 +136,8 @@ The event contract for the platform team is in [contracts/einvoice-events](contr
 ### Load files by SFTP
 
 Clients drop files at `inbox/<tenantId>/<entityId>/<KIND>/file.csv`, uploading as `file.csv.part` and
-renaming when complete. Processed files move to `processed/`, and failures to `failed/` with a note.
+renaming when complete. Processed files move to `processed/`, and failures to `failed/` with a note. A file that is
+not in the template loads through the client's saved layout, if exactly one fits it.
 
 ## Test it
 
@@ -134,7 +167,7 @@ backend/src/main/java/ae/vattool/
   rules           rule pack store, classifier
   masterdata      entities, establishments, calendar, mapping, parties
   ledger          the canonical tax ledger, and the only way to write to it
-  ingestion       templates, row processing, e-invoice bridge, UBL import, ERP connectors, FX feed, SFTP
+  ingestion       templates, row processing, clients' own files, e-invoice bridge, UBL import, ERP connectors, FX feed, SFTP
   returns         VAT201 engine, versions, drill-down
   reconciliation  checks R01 to R14 plus data and tax checks, matching, exceptions, certificate
   workflow        maker-checker, sign-offs, comments, deadline alerts

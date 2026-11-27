@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { api } from "../../api/client";
+import { api, ApiError } from "../../api/client";
 import type { BackfillResult, BankImport, BankStatement, BankTxn, Batch, ConnectorProfileView, Einvoice, LoadResult, RowView } from "../../api/types";
 import { Query } from "../../components/Query";
 import { Badge, ErrorAlert, Field, Money, useAction, useRoles } from "../../components/ui";
+import { ClientFileCard } from "./ClientFile";
 import { usePeriod } from "./PeriodLayout";
 
 const KINDS = ["AR", "AP", "VAT_SUBLEDGER", "GL", "GL_JOURNAL", "CUSTOMS", "FX", "MARGIN", "OPENING_AP", "OPENING_ASSETS", "OPENING_APPORTIONMENT"];
@@ -33,6 +34,9 @@ export function DataTab() {
       >
         <h2>{t("data.upload")}</h2>
         <ErrorAlert error={upload.error} />
+        {upload.error instanceof ApiError && ["TEMPLATE_COLUMNS_MISSING", "TEMPLATE_COLUMNS_UNKNOWN"].includes(upload.error.code) && (
+          <p><a href="#client-file">{t("data.notInTemplate")}</a></p>
+        )}
         {result && (
           <div className={`alert ${result.batch.rowsRejected + result.batch.rowsHeld > 0 ? "warn" : "ok"}`} role="status">
             {result.alreadyProcessed ? t("data.alreadyLoaded") : t("data.loaded", {
@@ -52,6 +56,7 @@ export function DataTab() {
           <button type="button" onClick={() => void api.download(`/ingest/templates/${kind}`, `${kind.toLowerCase()}-template.csv`)}>{t("data.template")}</button>
         </div>
       </form>
+      <ClientFileCard />
       <OtherSources onLoaded={setResult} />
       <section className="card">
         <h2>{t("data.loads")}</h2>
@@ -70,7 +75,7 @@ export function DataTab() {
                     <tr key={b.id}>
                       <td className="ltr">{b.fileName}</td>
                       <td>{t(`kind.${b.kind}`)}</td>
-                      <td>{b.channel}</td>
+                      <td>{b.channel}{b.layout && <><br /><small className="muted">{t("data.throughLayout", { layout: b.layout })}</small></>}</td>
                       <td className="num">{b.rowsLoaded}</td>
                       <td className="num">{b.rowsUnchanged}</td>
                       <td className="num">

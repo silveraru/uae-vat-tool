@@ -53,7 +53,7 @@ public class RowProcessor {
         final LegalEntity filer;
         final Kind kind;
         final UUID batchId;
-        final Map<String, Integer> seenRows = new HashMap<>();
+        final Map<String, Integer> seenRows;
         Map<String, Establishment> establishments;
         UUID currentRowId;
         final Ledger.WriteCache cache = new Ledger.WriteCache();
@@ -62,9 +62,18 @@ public class RowProcessor {
         boolean openProblems;
 
         FileContext(LegalEntity filer, Kind kind, UUID batchId) {
+            this(filer, kind, batchId, new HashMap<>());
+        }
+
+        /**
+         * For a check that rolls each chunk back: the rows seen so far are shared, so a duplicate is still caught
+         * across chunks, but nothing a rolled-back chunk wrote, such as a new period, is remembered.
+         */
+        FileContext(LegalEntity filer, Kind kind, UUID batchId, Map<String, Integer> seenRows) {
             this.filer = filer;
             this.kind = kind;
             this.batchId = batchId;
+            this.seenRows = seenRows;
         }
     }
 
@@ -77,9 +86,9 @@ public class RowProcessor {
 
     private record Outcome(String status, List<String> errors, String rowKey, UUID periodId, UUID documentId) {}
 
-    private static final Set<String> OUT_TYPES = Set.of("TAX_INVOICE", "CREDIT_NOTE", "DEBIT_NOTE", "B2C_SALE", "TOURIST_REFUND");
-    private static final Set<String> IN_TYPES = Set.of("TAX_INVOICE", "CREDIT_NOTE", "DEBIT_NOTE", "EXPENSE");
-    private static final Set<String> CUSTOMS_TYPES = Set.of("IMPORT_DECLARATION", "IMPORT_ADJUSTMENT");
+    private static final Set<String> OUT_TYPES = Set.copyOf(Templates.OUT_DOC_TYPES);
+    private static final Set<String> IN_TYPES = Set.copyOf(Templates.IN_DOC_TYPES);
+    private static final Set<String> CUSTOMS_TYPES = Set.copyOf(Templates.CUSTOMS_DOC_TYPES);
     private static final ObjectMapper JSON = JsonMapper.builder().build();
 
     private final JdbcClient jdbc;
@@ -101,18 +110,18 @@ public class RowProcessor {
         this.einvoices = einvoices;
     }
 
+    /** Each row is recorded under its own number, which for a client's own file is its row in the client's sheet. */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void processChunk(FileContext ctx, List<Map<String, String>> rows, int firstRowNo, Counts counts) {
+    public void processChunk(FileContext ctx, List<SourceRow> rows, Counts counts) {
         ctx.cache.newTransaction();
         ctx.chunkDocs.clear();
         ctx.openProblems = jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM ingest_row WHERE entity_id = ? AND status IN ('REJECTED', 'HELD') AND resolved_at IS NULL)
                 """).param(ctx.filer.id()).query(Boolean.class).single();
-        int rowNo = firstRowNo;
-        for (Map<String, String> row : rows) {
+        for (SourceRow row : rows) {
             ctx.currentRowId = UUID.randomUUID();
-            Outcome outcome = process(ctx, row);
-            record(ctx, row, rowNo++, outcome);
+            Outcome outcome = process(ctx, row.values());
+            record(ctx, row.values(), row.rowNo(), outcome);
             switch (outcome.status()) {
                 case "LOADED" -> counts.loaded++;
                 case "UNCHANGED" -> counts.unchanged++;
@@ -120,6 +129,21 @@ public class RowProcessor {
                 default -> counts.rejected++;
             }
         }
+    }
+
+    /**
+     * Takes a whole document out of the ledger, as void rows do a line at a time, keeping every revision.
+     * Used when a file is read again through a corrected layout and only the earlier reading produced it.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void voidDocument(UUID documentId, UUID batchId) {
+        List<Integer> lines = jdbc.sql("""
+                SELECT DISTINCT line_no FROM tax_line WHERE document_id = ? AND superseded_at IS NULL AND line_kind = 'NORMAL'
+                """).param(documentId).query(Integer.class).list();
+        lines.forEach(lineNo -> ledger.voidDocumentLine(documentId, lineNo));
+        jdbc.sql("UPDATE source_document SET voided_at = now(), last_batch_id = :batch WHERE id = :doc")
+                .param("batch", batchId).param("doc", documentId).update();
+        jdbc.sql("DELETE FROM margin_sale WHERE document_id = ?").param(documentId).update();
     }
 
     /** Retries rows that were waiting for an FX rate, after new rates arrive. */
@@ -215,11 +239,11 @@ public class RowProcessor {
             e.add("COUNTRY_INVALID");
         }
         String goods = upper(r.get("goods_or_services"));
-        if (goods != null && !Set.of("GOODS", "SERVICES").contains(goods)) {
+        if (goods != null && !Templates.GOODS_OR_SERVICES.contains(goods)) {
             e.add("GOODS_OR_SERVICES_INVALID");
         }
         String customerType = upper(r.get("customer_type"));
-        if (customerType != null && !Set.of("B2B", "B2G", "B2C").contains(customerType)) {
+        if (customerType != null && !Templates.CUSTOMER_TYPES.contains(customerType)) {
             e.add("CUSTOMER_TYPE_INVALID");
         }
         UUID uuid = uuid(r, "einvoice_uuid", e);
@@ -389,7 +413,7 @@ public class RowProcessor {
             e.add("ACCOUNT_CODE_REQUIRED");
         }
         String type = upper(r.get("account_type"));
-        if (type == null || !Set.of("OUTPUT", "INPUT", "REVERSE_CHARGE", "IMPORT").contains(type)) {
+        if (type == null || !Templates.GL_ACCOUNT_TYPES.contains(type)) {
             e.add("ACCOUNT_TYPE_INVALID");
         }
         LocalDate end = date(r, "period_end", e, true);
@@ -614,7 +638,7 @@ public class RowProcessor {
             e.add("DESCRIPTION_REQUIRED");
         }
         String category = upper(r.get("category"));
-        if (category == null || !Set.of("REAL_ESTATE", "OTHER").contains(category)) {
+        if (category == null || !Templates.ASSET_CATEGORIES.contains(category)) {
             e.add("CATEGORY_INVALID");
         }
         BigDecimal cost = money(r, "cost_aed", e, true);

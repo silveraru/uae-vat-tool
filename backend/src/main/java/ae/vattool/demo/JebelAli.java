@@ -75,6 +75,12 @@ final class JebelAli extends Client {
         return "Jebel Ali Marine Supplies FZCO";
     }
 
+    /** The Arabic edition of the client's accounting package, with Arabic column names and dates written 2027/01/05. */
+    @Override
+    Files.OwnExport salesExport() {
+        return new Files.OwnExport("Arabic sales listing", false, ',', "yyyy/MM/dd", "1,234.56", false, Files.arabicSalesColumns(), Files.DOC_TYPES);
+    }
+
     /** Every establishment is in JAFZA, so the firm's mainland check never applies, and yacht charters are entertainment. */
     @Override
     ClientRules clientRules() {

@@ -47,7 +47,51 @@ public final class Templates {
                     List.of("tax_year_start", "direct_recoverable_aed", "direct_exempt_aed", "taxable_supplies_aed", "total_supplies_aed", "residual_input_aed", "recovered_aed"),
                     List.of())));
 
+    // The values a coded column accepts. Validation and the column mapping for clients' own files both read
+    // them here, so a value the editor offers is always one a load accepts.
+    public static final List<String> OUT_DOC_TYPES = List.of("TAX_INVOICE", "CREDIT_NOTE", "DEBIT_NOTE", "B2C_SALE", "TOURIST_REFUND");
+    public static final List<String> IN_DOC_TYPES = List.of("TAX_INVOICE", "CREDIT_NOTE", "DEBIT_NOTE", "EXPENSE");
+    public static final List<String> CUSTOMS_DOC_TYPES = List.of("IMPORT_DECLARATION", "IMPORT_ADJUSTMENT");
+    public static final List<String> DIRECTIONS = List.of("OUT", "IN");
+    public static final List<String> CUSTOMER_TYPES = List.of("B2B", "B2G", "B2C");
+    public static final List<String> GOODS_OR_SERVICES = List.of("GOODS", "SERVICES");
+    public static final List<String> GL_ACCOUNT_TYPES = List.of("OUTPUT", "INPUT", "REVERSE_CHARGE", "IMPORT");
+    public static final List<String> ASSET_CATEGORIES = List.of("REAL_ESTATE", "OTHER");
+
     private Templates() {}
+
+    /** The columns a kind's template requires, in template order. */
+    public static List<String> required(Kind kind) {
+        return spec(kind, CURRENT_VERSION).required();
+    }
+
+    /** Every column a kind's template knows, required ones first. */
+    public static List<String> fields(Kind kind) {
+        Spec spec = spec(kind, CURRENT_VERSION);
+        return concat(spec.required(), spec.optional());
+    }
+
+    /**
+     * The values a column accepts, or an empty list when any text will do. A margin scheme category is
+     * free text here because the rule pack in force on the sale's date decides it.
+     */
+    public static List<String> allowedValues(Kind kind, String field) {
+        return switch (field) {
+            case "doc_type" -> switch (kind) {
+                case AR -> OUT_DOC_TYPES;
+                case AP -> IN_DOC_TYPES;
+                case VAT_SUBLEDGER -> java.util.stream.Stream.concat(OUT_DOC_TYPES.stream(), IN_DOC_TYPES.stream()).distinct().toList();
+                case CUSTOMS -> CUSTOMS_DOC_TYPES;
+                default -> List.of();
+            };
+            case "direction" -> kind == Kind.VAT_SUBLEDGER ? DIRECTIONS : List.of();
+            case "customer_type" -> CUSTOMER_TYPES;
+            case "goods_or_services" -> GOODS_OR_SERVICES;
+            case "account_type" -> kind == Kind.GL ? GL_ACCOUNT_TYPES : List.of();
+            case "category" -> kind == Kind.OPENING_ASSETS ? ASSET_CATEGORIES : List.of();
+            default -> List.of();
+        };
+    }
 
     private static List<String> concat(List<String> a, List<String> b) {
         return java.util.stream.Stream.concat(a.stream(), b.stream()).toList();

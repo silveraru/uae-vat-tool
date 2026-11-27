@@ -487,7 +487,7 @@ class IngestionTest extends IntegrationTest {
         Files.writeString(dir.resolve("bad.csv"), "not,a,template\n1,2,3\n");
         Files.writeString(dir.resolve("partial.csv.part"), "still uploading");
 
-        new SftpInboxPoller(sftpIngestion(), inbox.toString()).pollTenant(tenant, inbox);
+        new SftpInboxPoller(clientFiles, inbox.toString()).pollTenant(tenant, inbox);
 
         assertThat(currentLines()).isEqualTo(1);
         assertThat(dir.resolve("processed/good.csv")).exists();
@@ -499,11 +499,7 @@ class IngestionTest extends IntegrationTest {
         assertThat(batch.get("created_by")).isEqualTo("sftp-inbox");
     }
 
-    @Autowired IngestionService ingestionService;
-
-    private IngestionService sftpIngestion() {
-        return ingestionService;
-    }
+    @Autowired ae.vattool.ingestion.clientfile.ClientFileService clientFiles;
 
     @Test
     void anAuditEventRecordsEachFileWithItsFingerprint() throws Exception {

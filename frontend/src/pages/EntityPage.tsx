@@ -8,6 +8,7 @@ import { Query } from "../components/Query";
 import { Badge, ErrorAlert, Field, Money, useAction, useRoles } from "../components/ui";
 import { formatDate, isoDate } from "../i18n";
 import { ClientRulesSection } from "./ClientRulesSection";
+import { FileLayoutsSection } from "./FileLayoutsSection";
 
 const EMIRATES = ["AUH", "DXB", "SHJ", "AJM", "UAQ", "RAK", "FUJ"];
 const TREATMENTS = ["STANDARD", "ZERO_RATED", "EXEMPT", "OUT_OF_SCOPE", "REVERSE_CHARGE", "IMPORT", "DRC", "TOURIST_REFUND"];
@@ -41,6 +42,7 @@ export function EntityPage() {
           {roles.isAdmin && <Access entityId={id} />}
           {e.entityKind !== "GROUP_MEMBER" && <CapitalAssets entityId={id} canEdit={roles.isReviewer} />}
           {e.entityKind !== "GROUP_MEMBER" && <Connectors entityId={id} admin={roles.isAdmin} canPull={roles.isPreparer} />}
+          {e.entityKind !== "GROUP_MEMBER" && <FileLayoutsSection entityId={id} />}
           {e.entityKind === "GROUP_REPRESENTATIVE" && <Members entityId={id} />}
           <Establishments entityId={id} admin={roles.isAdmin} />
           {e.entityKind !== "GROUP_MEMBER" && <Mappings entityId={id} admin={roles.isAdmin} />}

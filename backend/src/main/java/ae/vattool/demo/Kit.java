@@ -20,6 +20,8 @@ import ae.vattool.filing.ReturnPackService;
 import ae.vattool.ingestion.IngestionService;
 import ae.vattool.ingestion.Templates;
 import ae.vattool.ingestion.UblImportService;
+import ae.vattool.ingestion.clientfile.ClientFileService;
+import ae.vattool.ingestion.clientfile.FileLayout;
 import ae.vattool.ingestion.connectors.ConnectorService;
 import ae.vattool.ingestion.einvoice.EinvoiceEvent;
 import ae.vattool.ingestion.einvoice.EinvoiceStore;
@@ -125,6 +127,9 @@ class Kit {
     final AuditRequestDueJob auditRequestAlerts;
     final RulePackStore rulePacks;
     final ClientRuleService clientRules;
+    final ClientFileService clientFiles;
+    /** Each client's saved layouts by name, once the first of its own files has been mapped. */
+    private final Map<String, UUID> layouts = new java.util.HashMap<>();
 
     Kit(JdbcClient jdbc, TransactionTemplate tx, EntityService entities, MappingService mappings, PartyService parties, PeriodCalendar calendar,
         IngestionService ingestion, UblImportService ubl, EinvoiceStore einvoices, ReturnService returns, ReconciliationService recon,
@@ -134,7 +139,7 @@ class Kit {
         DisclosureService disclosures, RefundService refunds, AuditCaseService auditCases, SuggestionService suggestions,
         ExportEvidenceService exports, PracticeService practice, WebhookService webhooks, RegistrationWatchService watches,
         ConnectorService connectors, LineController lines, RetentionController retention, DeadlineAlertJob deadlineAlerts,
-        AuditRequestDueJob auditRequestAlerts, RulePackStore rulePacks, ClientRuleService clientRules) {
+        AuditRequestDueJob auditRequestAlerts, RulePackStore rulePacks, ClientRuleService clientRules, ClientFileService clientFiles) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.entities = entities;
@@ -174,6 +179,7 @@ class Kit {
         this.clientRules = clientRules;
         this.deadlineAlerts = deadlineAlerts;
         this.auditRequestAlerts = auditRequestAlerts;
+        this.clientFiles = clientFiles;
     }
 
     // ---- Who is acting ----
@@ -219,6 +225,35 @@ class Kit {
     IngestionService.LoadResult load(Person who, UUID filer, Templates.Kind kind, String channel, String fileName, List<Map<String, String>> rows) {
         byte[] content = Files.csv(kind, rows);
         return as(who, () -> ingestion.loadFile(filer, kind, Templates.CURRENT_VERSION, channel, fileName, content));
+    }
+
+    /**
+     * A client's own export, loaded the way a preparer does it: the first file saves the layout, and later files load
+     * through that layout unchanged, so the client's layouts show one version used month after month.
+     */
+    ClientFileService.LoadOutcome loadOwnFile(Person who, UUID filer, Templates.Kind kind, String channel, String fileName, byte[] content,
+                                              String layoutName, FileLayout layout) {
+        String key = filer + "|" + kind + "|" + layoutName;
+        java.nio.file.Path file;
+        try {
+            file = java.nio.file.Files.createTempFile("demo-own-file-", ".tmp");
+            java.nio.file.Files.write(file, content);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        try {
+            UUID layoutId = layouts.get(key);
+            ClientFileService.LoadOutcome out = as(who, () -> clientFiles.load(filer, kind.name(), fileName, file, channel, layout, layoutId,
+                    layoutName, layoutId == null ? "Mapped from the client's first export" : null, false));
+            layouts.put(key, out.layout().layoutId());
+            return out;
+        } finally {
+            try {
+                java.nio.file.Files.deleteIfExists(file);
+            } catch (java.io.IOException ignored) {
+                // The temporary directory is cleared in time.
+            }
+        }
     }
 
     void einvoices(List<EinvoiceEvent> events) {

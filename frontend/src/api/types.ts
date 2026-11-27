@@ -50,6 +50,8 @@ export interface Lineage { line: TaxLine; document: Record<string, unknown>; sou
 export interface Batch {
   id: string; kind: string; channel: string; fileName: string; status: string; contentHash: string; rowsTotal: number; rowsLoaded: number;
   rowsUnchanged: number; rowsRejected: number; rowsHeld: number; createdBy: string; createdAt: string;
+  /** The saved layout that read a client's own file, such as "Zoho sales v2". */
+  layout: string | null;
 }
 export interface LoadResult { batch: Batch; alreadyProcessed: boolean }
 export interface RowView { id: string; rowNo: number; status: string; errors: string[]; raw: string }
@@ -230,3 +232,43 @@ export interface Certificate {
 }
 export interface BackfillResult { received: number; applied: number; duplicates: number; unknownEntity: number }
 export interface FirmUser { id: string; subject: string; email: string; displayName: string; side: string; active: boolean }
+
+// ---- A client's own files (ING-03) ----
+
+/** Where one template field comes from: a column of the client's file, or a fixed value in template form. */
+export interface FieldSource { column: string | null; fixed: string | null; translate: Record<string, string>; grossLessVat: boolean }
+export interface LayoutSpec {
+  sheet: string | null; headerRow: number | null; encoding: string | null; dateFormat: string | null; numberFormat: string | null;
+  skipWhenBlank: string | null; negativeIsCreditNote: boolean; roundToFils: boolean; fields: Record<string, FieldSource>;
+}
+export interface ClientFileColumn { name: string; samples: string[]; values: { value: string; rows: number }[]; manyValues: boolean; typed: boolean }
+export interface ClientFileField { name: string; required: boolean; type: "TEXT" | "CODE" | "DATE" | "AMOUNT" | "PERCENT" | "FLAG" | "NUMBER"; allowed: string[] }
+export interface LayoutFit { layoutId: string; name: string; versionNo: number; spec: LayoutSpec; fits: boolean; missing: string[] }
+export interface ClientFilePreview {
+  fileName: string; kind: string; sheets: string[]; sheet: string | null; encoding: string | null; delimiter: string | null; headerRow: number;
+  topRows: { rowNo: number; cells: string[] }[]; columns: ClientFileColumn[]; dataRows: number; fitsTemplate: boolean; layouts: LayoutFit[];
+  suggestedLayoutId: string | null; suggested: LayoutSpec; dateAmbiguous: boolean; fields: ClientFileField[];
+  dateFormats: string[]; numberFormats: string[]; encodings: string[];
+}
+export interface EarlierReading { batches: string[]; openProblems: number; documentsOnlyThere: number; documentsInLockedPeriods: number; examples: string[] }
+export interface ClientFileCheck {
+  rowsRead: number; rowsSkipped: number; skipped: { reason: string; rows: number; examples: number[] }[];
+  problems: { field: string; code: string; rows: number; examples: { row: number; value: string }[] }[];
+  creditNotesFromNegatives: number; months: { month: string; rows: number; net: string | number | null; vat: string | number | null }[];
+  totalNet: string | number | null; totalVat: string | number | null; vatPctOfNet: string | number | null; sample: { row: number; values: Record<string, string> }[];
+  ledger: { loaded: number; unchanged: number; rejected: number; held: number; problems: { rowNo: number; status: string; errors: string[] }[] };
+  earlier: EarlierReading; alreadyLoaded: boolean; layoutChanged: boolean; dateAmbiguous: boolean;
+}
+export interface FileLayoutVersion {
+  id: string; layoutId: string; name: string; kind: string; versionNo: number; spec: LayoutSpec; columns: string[]; note: string | null;
+  createdBy: string; createdAt: string;
+}
+export interface ClientFileLoad {
+  batch: Batch; alreadyProcessed: boolean; layout: FileLayoutVersion; newVersion: boolean; rowsSkipped: number;
+  reread: { earlierBatches: string[]; problemsClosed: number; documentsRemoved: number; documentsInLockedPeriods: number };
+}
+export interface FileLayoutView {
+  id: string; kind: string; name: string; versionNo: number; versionId: string; columns: string[]; savedBy: string; savedAt: string;
+  loads: number; lastLoadedAt: string | null;
+}
+export interface FileLayoutHistory { layout: FileLayoutView; versions: FileLayoutVersion[] }

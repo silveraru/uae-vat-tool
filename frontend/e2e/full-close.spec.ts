@@ -97,7 +97,10 @@ test("a full period close from onboarding to correction", async ({ browser }) =>
 
   // The bad row itself is waived with a reason, as a reviewer would for a row that was a typo.
   await reviewer.goto(`${href}/exceptions`);
-  await reconcileUntil(reviewer, async () => (await reviewer.getByRole("cell", { name: /R01/ }).count()) === 0);
+  // The certificate at the foot of the tab lists resolved checks too, so only the exception list counts here.
+  const certificate = section(reviewer, "Reconciliation certificate");
+  await reconcileUntil(reviewer, async () =>
+    (await reviewer.getByRole("cell", { name: /R01/ }).count()) - (await certificate.getByRole("cell", { name: /R01/ }).count()) === 0);
   const d02 = reviewer.getByRole("row").filter({ hasText: "D02" });
   await d02.getByRole("button", { name: "Waive" }).click();
   await d02.getByLabel("Reason").fill("Typo in the export. The row was a duplicate of INV-3.");

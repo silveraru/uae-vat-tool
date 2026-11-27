@@ -72,6 +72,12 @@ final class Zarina extends Client {
         return "Zarina Jewellery & Bullion Trading LLC";
     }
 
+    /** The shop's sales day book, which shows a credit note as a negative line. */
+    @Override
+    Files.OwnExport salesExport() {
+        return new Files.OwnExport("Sales day book", false, ',', "dd/MM/yyyy", "1,234.56", true, Files.salesColumns(), Files.DOC_TYPES);
+    }
+
     /** Bullion is described by bar size in the trade, and exports are large enough that a lower zero-rated figure is noise. */
     @Override
     ClientRules clientRules() {

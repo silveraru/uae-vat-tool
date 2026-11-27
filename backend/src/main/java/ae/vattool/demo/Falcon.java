@@ -94,6 +94,14 @@ final class Falcon extends Client {
         return "Falcon Logistics Holding LLC";
     }
 
+    /** The ERP's export, set up by a European implementer: semicolons, dates with dots and decimal commas. */
+    @Override
+    Files.OwnExport salesExport() {
+        return new Files.OwnExport("ERP billing export", false, ';', "dd.MM.yyyy", "1.234,56", false,
+                Files.salesColumns("doc_number", "Document No", "doc_date", "Document Date", "net_amount", "Net Amount", "vat_amount", "VAT Amount"),
+                Files.DOC_TYPES);
+    }
+
     /** Base oils bought in bulk may be domestic reverse charge, and a logistics group's exports swing more than a shop's. */
     @Override
     ClientRules clientRules() {

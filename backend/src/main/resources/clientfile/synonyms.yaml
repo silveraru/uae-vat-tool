@@ -1,0 +1,62 @@
+# Column names clients' own exports use for each template field, in English and Arabic. They are only used
+# to suggest a first mapping for a new file, which a person then checks. They are matched after lower-casing,
+# with punctuation as spaces. "gross" is not a template field: a gross column found here, with no net column,
+# makes net the gross less VAT.
+doc_number: [invoice no, invoice number, invoice, inv no, inv number, invoice ref, document no, document number, doc no, doc number,
+             bill no, bill number, voucher no, voucher number, receipt no, reference no, ref no, reference, number, no,
+             رقم الفاتورة, رقم المستند, رقم الايصال, الرقم المرجعي, رقم السند]
+doc_date: [invoice date, date, document date, doc date, bill date, voucher date, receipt date, inv date,
+           تاريخ الفاتورة, التاريخ, تاريخ المستند]
+doc_type: [type, document type, doc type, voucher type, transaction type, invoice type, entry type,
+           نوع المستند, نوع الفاتورة, النوع]
+net_amount: [net, net amount, taxable amount, taxable value, amount excl vat, amount excluding vat, amount before vat,
+             amount before tax, value excl vat, net value, subtotal, sub total, amount,
+             المبلغ الخاضع للضريبة, المبلغ قبل الضريبة, صافي المبلغ, المبلغ]
+vat_amount: [vat, vat amount, tax, tax amount, output vat, input vat, vat 5, vat value, vat aed,
+             ضريبة القيمة المضافة, قيمة الضريبة, الضريبة, مبلغ الضريبة]
+gross: [gross, gross amount, total, total amount, invoice total, invoice amount, amount incl vat, amount including vat,
+        total incl vat, total including vat, grand total, net payable,
+        الاجمالي, المجموع, المبلغ الاجمالي, الاجمالي شامل الضريبة]
+counterparty_trn: [trn, customer trn, supplier trn, vendor trn, buyer trn, vat number, vat no, vat registration number,
+                   vat reg no, tax registration number, trn no, trn number,
+                   الرقم الضريبي, رقم التسجيل الضريبي]
+counterparty_name: [customer, customer name, supplier, supplier name, vendor, vendor name, party, party name, client,
+                    client name, buyer, buyer name, name, اسم العميل, العميل, اسم المورد, المورد]
+counterparty_country: [country, customer country, supplier country, country code, البلد, الدولة]
+currency: [currency, curr, ccy, currency code, العملة]
+description: [description, details, narration, item, item description, memo, particulars, remarks, الوصف, البيان]
+tax_code: [tax code, vat code, tax type, vat type, tax category, vat category, tax rate code, رمز الضريبة]
+gl_account: [gl account, gl, gl code, account code, account, ledger, ledger account, nominal code, الحساب, رقم الحساب]
+establishment_code: [branch, branch code, location, store, establishment, outlet, site, الفرع]
+line_no: [line, line no, line number, item no, سطر]
+supply_date: [supply date, delivery date, تاريخ التوريد]
+payment_received_date: [payment received date, date received, payment received, تاريخ استلام الدفعة]
+posting_date: [posting date, gl date, تاريخ الترحيل]
+tax_point_date: [tax point, tax point date, tax date]
+customer_type: [customer type, نوع العميل]
+goods_or_services: [goods or services, goods services, supply type, نوع التوريد]
+original_doc_number: [original invoice, original invoice no, against invoice, reference invoice, الفاتورة الاصلية]
+einvoice_uuid: [uuid, e invoice uuid, einvoice uuid, einvoice id]
+agreed_payment_date: [due date, payment due date, تاريخ الاستحقاق]
+paid_date: [paid date, payment date, date paid, تاريخ السداد]
+paid_amount: [paid, paid amount, amount paid, المبلغ المدفوع]
+has_tax_invoice: [tax invoice, has tax invoice, tax invoice held]
+direction: [direction, sales or purchase, in out]
+declaration_number: [declaration no, declaration number, bill of entry, boe no, boe number, رقم البيان]
+declaration_date: [declaration date, boe date, تاريخ البيان]
+customs_value_aed: [customs value, cif value, assessable value, القيمة الجمركية]
+vat_aed: [vat, vat amount, import vat, vat aed, الضريبة]
+supplier_name: [supplier, supplier name, exporter, المورد]
+supplier_country: [origin, country of origin, supplier country, بلد المنشا]
+transaction_date: [date, transaction date, posting date, entry date, التاريخ]
+account_id: [account, account code, account no, gl account, رقم الحساب]
+account_name: [account name, اسم الحساب]
+transaction_id: [journal no, journal number, voucher no, transaction id, entry no, رقم القيد]
+debit: [debit, dr, مدين]
+credit: [credit, cr, دائن]
+balance: [balance, running balance, الرصيد]
+gross_aed: [gross, gross amount, total, invoice total, الاجمالي]
+recoverable_vat_aed: [recoverable vat, vat, input vat]
+purchase_price_aed: [purchase price, cost, cost price, سعر الشراء]
+selling_price_aed: [selling price, sale price, price, سعر البيع]
+category: [category, الفئة]

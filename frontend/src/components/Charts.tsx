@@ -114,7 +114,7 @@ export function LineChart({ title, labels, series, format = compact }: { title: 
   return (
     <figure className="viz" ref={ref} dir="ltr">
       <figcaption className="sr-only">{title}</figcaption>
-      <svg width={width} height={HEIGHT} role="img" aria-label={title}>
+      <svg width={width} height={HEIGHT} role="group" aria-label={title}>
         <Frame width={width} labels={labels} axis={axis} y={y}>
           {active !== null && <line className="viz-crosshair" x1={xAt(active, labels.length, inner)} x2={xAt(active, labels.length, inner)} y1={MARGIN.top} y2={MARGIN.top + plot} />}
           {series.map((s) => (
@@ -132,7 +132,7 @@ export function LineChart({ title, labels, series, format = compact }: { title: 
           })}
           {active !== null && series.map((s) => <circle key={s.name} cx={xAt(active, labels.length, inner)} cy={y(s.values[active])} r={4} fill={s.color} stroke="var(--surface)" strokeWidth={2} />)}
           {labels.map((label, i) => (
-            <rect key={label} x={xAt(i, labels.length, inner) - band / 2} y={MARGIN.top} width={band} height={plot} fill="transparent" tabIndex={0}
+            <rect key={label} x={xAt(i, labels.length, inner) - band / 2} y={MARGIN.top} width={band} height={plot} fill="transparent" tabIndex={0} role="img"
               aria-label={`${label}: ${series.map((s) => `${s.name} ${format(s.values[i])}`).join(", ")}`} className="viz-hit"
               onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)} onFocus={() => setActive(i)} onBlur={() => setActive(null)} />
           ))}
@@ -159,7 +159,7 @@ export function ColumnChart({ title, labels, series, format = compact }: { title
   return (
     <figure className="viz" ref={ref} dir="ltr">
       <figcaption className="sr-only">{title}</figcaption>
-      <svg width={width} height={HEIGHT} role="img" aria-label={title}>
+      <svg width={width} height={HEIGHT} role="group" aria-label={title}>
         <Frame width={width} labels={labels} axis={axis} y={y}>
           {labels.map((label, i) => {
             const x = xAt(i, labels.length, inner) - barWidth / 2;
@@ -179,7 +179,7 @@ export function ColumnChart({ title, labels, series, format = compact }: { title
             );
           })}
           {labels.map((label, i) => (
-            <rect key={label} x={xAt(i, labels.length, inner) - band / 2} y={MARGIN.top} width={band} height={plot} fill="transparent" tabIndex={0}
+            <rect key={label} x={xAt(i, labels.length, inner) - band / 2} y={MARGIN.top} width={band} height={plot} fill="transparent" tabIndex={0} role="img"
               aria-label={`${label}: ${series.map((s) => `${s.name} ${format(s.values[i])}`).join(", ")}`} className="viz-hit"
               onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)} onFocus={() => setActive(i)} onBlur={() => setActive(null)} />
           ))}

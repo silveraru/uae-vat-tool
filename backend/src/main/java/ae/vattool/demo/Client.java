@@ -123,6 +123,14 @@ abstract class Client {
         return null;
     }
 
+    /**
+     * How this client's own system exports its sales, or null if it sends them in the template. A client with its own
+     * export has its sales loaded through a saved layout, which its first month's file makes.
+     */
+    Files.OwnExport salesExport() {
+        return null;
+    }
+
     String clientRulesNote() {
         return "Agreed with the client at onboarding";
     }
@@ -171,7 +179,13 @@ abstract class Client {
         String tag = m.ym.toString();
         String prefix = code.toLowerCase();
         if (!m.sales.isEmpty()) {
-            kit.load(preparer, filer.id(), Templates.Kind.AR, channel, prefix + "-sales-" + tag + ".csv", Docs.arRows(m.sales));
+            Files.OwnExport own = salesExport();
+            if (own == null) {
+                kit.load(preparer, filer.id(), Templates.Kind.AR, channel, prefix + "-sales-" + tag + ".csv", Docs.arRows(m.sales));
+            } else {
+                kit.loadOwnFile(preparer, filer.id(), Templates.Kind.AR, channel, prefix + "-sales-register-" + tag + "." + own.extension(),
+                        Files.ownExport(own, legalName(), m.ym, Docs.arRows(m.sales)), own.layoutName(), own.layout());
+            }
         }
         if (!m.purchases.isEmpty()) {
             List<Map<String, String>> rows = new ArrayList<>(Docs.apRows(m.purchases));

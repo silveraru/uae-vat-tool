@@ -10,7 +10,7 @@ const TABS: [string, string][] = [
 /** A translation key shown as text means a screen is missing a translation. */
 async function assertNoRawKeys(page: Page, where: string) {
   const text = await page.locator("main").innerText();
-  const raw = text.match(/\b(common|portfolio|deadlines|entity|period|return|comments|data|exceptions|lines|review|adjustments|filing|evidence|corrections|rulePacks|audit|state|treatment|role|step|suggestions|schemes|exports|refund|disclosure|penalty|practice|analytics|auditCases|connectors|esign|documents|errors)\.[a-zA-Z_.]+\b/g);
+  const raw = text.match(/\b(common|portfolio|deadlines|entity|period|return|comments|data|clientFile|exceptions|lines|review|adjustments|filing|evidence|corrections|rulePacks|audit|state|treatment|role|step|suggestions|schemes|exports|refund|disclosure|penalty|practice|analytics|auditCases|connectors|esign|documents|errors)\.[a-zA-Z_.]+\b/g);
   expect(raw, `${where} shows untranslated keys`).toBeNull();
 }
 

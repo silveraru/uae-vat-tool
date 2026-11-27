@@ -1,5 +1,6 @@
 package ae.vattool.ingestion;
 
+import ae.vattool.ingestion.clientfile.ClientFileService;
 import ae.vattool.platform.tenancy.RequestContext;
 import ae.vattool.platform.web.DomainException;
 import java.io.IOException;
@@ -20,18 +21,19 @@ import org.springframework.stereotype.Component;
  * Picks up ERP files that clients drop through SFTP (ING-03). The layout is
  * inbox/&lt;tenantId&gt;/&lt;entityId&gt;/&lt;KIND&gt;/file.csv. Processed files move to processed/, and failed
  * files move to failed/ beside a note explaining why. Files must be uploaded with a temporary name
- * ending in .part and renamed when complete, so half-written files are never read.
+ * ending in .part and renamed when complete, so half-written files are never read. A file that is
+ * not in the template, such as a client's own export, loads through the one saved layout that fits it.
  */
 @Component
 @ConditionalOnProperty(name = "app.worker.enabled", havingValue = "true")
 public class SftpInboxPoller {
     private static final Logger log = LoggerFactory.getLogger(SftpInboxPoller.class);
 
-    private final IngestionService ingestion;
+    private final ClientFileService clientFiles;
     private final Path inbox;
 
-    public SftpInboxPoller(IngestionService ingestion, @Value("${app.sftp.inbox}") String inbox) {
-        this.ingestion = ingestion;
+    public SftpInboxPoller(ClientFileService clientFiles, @Value("${app.sftp.inbox}") String inbox) {
+        this.clientFiles = clientFiles;
         this.inbox = Path.of(inbox);
     }
 
@@ -83,8 +85,7 @@ public class SftpInboxPoller {
                     continue;
                 }
                 try {
-                    RequestContext.asSystem(tenantId, "sftp-inbox", () -> ingestion.loadFile(
-                            entityId, kind, Templates.CURRENT_VERSION, "SFTP", name, file));
+                    RequestContext.asSystem(tenantId, "sftp-inbox", () -> clientFiles.loadFromInbox(entityId, kind, name, file));
                     move(file, kindDir.resolve("processed"));
                 } catch (RuntimeException e) {
                     log.warn("SFTP file {} failed: {}", file, e.getMessage());

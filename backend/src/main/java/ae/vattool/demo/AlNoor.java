@@ -91,6 +91,12 @@ final class AlNoor extends Client {
         return "Al Noor Home Furnishings Trading LLC";
     }
 
+    /** The point-of-sale system's register, a workbook with a title above the columns. */
+    @Override
+    Files.OwnExport salesExport() {
+        return new Files.OwnExport("POS sales register", true, ',', "dd/MM/yyyy", "1,234.56", false, Files.salesColumns(), Files.DOC_TYPES);
+    }
+
     /** Staff meals are a benefit to employees, and new suppliers are only worth a look at a higher figure for a retailer this size. */
     @Override
     ClientRules clientRules() {

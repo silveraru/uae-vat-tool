@@ -51,6 +51,7 @@ test("every section of every demo client has something to show", async ({ browse
       connectors: `/entities/${id}/connectors`, establishments: `/entities/${id}/establishments`, mappings: `/entities/${id}/mappings`,
       agents: `/entities/${id}/agents`, signatories: `/entities/${id}/signatories`, analytics: `/entities/${id}/analytics/trends`,
       auditCases: `/entities/${id}/audit-cases`, dataLoads: `/entities/${id}/ingest/batches`, bankStatements: `/entities/${id}/bank-statements`,
+      fileLayouts: `/entities/${id}/client-files/layouts`,
     })) {
       add(section, size(await api(page, path)));
     }

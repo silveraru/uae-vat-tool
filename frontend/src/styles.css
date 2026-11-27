@@ -144,3 +144,14 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: 4px; }
 form.editor fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin-block-end: var(--gap); }
 form.editor legend { font-weight: 600; padding-inline: 4px; }
 .editor-row { border-block-end: 1px solid var(--line); padding-block: 8px; margin-block-end: 8px; }
+
+/* A client's own file */
+.stat .value.ok { color: var(--ok); }
+.stat .value.warn { color: var(--warn); }
+.stat .value.bad { color: var(--bad); }
+.client-file { margin-block-start: var(--gap); }
+.mapping, .check-report { border-block-start: 1px solid var(--line); padding-block-start: 8px; margin-block-start: 8px; }
+.mapping-table th[scope="row"] { text-align: start; white-space: normal; background: transparent; color: var(--ink); font-size: 0.9375rem; }
+.mapping-table select, .mapping-table input { min-width: 12rem; }
+table.translations { margin-block: 4px 8px; max-width: 42rem; }
+table.translations caption { text-align: start; font-size: 0.8125rem; color: var(--ink-2); padding-block: 4px; }

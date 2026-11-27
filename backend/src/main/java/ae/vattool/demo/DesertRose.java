@@ -93,6 +93,14 @@ final class DesertRose extends Client {
         return "Desert Rose Real Estate LLC";
     }
 
+    /** The property management system's billing listing, with dates written 05-Jan-2027. */
+    @Override
+    Files.OwnExport salesExport() {
+        return new Files.OwnExport("Lease billing listing", false, ',', "dd-MMM-yyyy", "1,234.56", false,
+                Files.salesColumns("doc_number", "Bill No", "doc_date", "Bill Date", "counterparty_name", "Tenant", "counterparty_trn", "Tenant TRN"),
+                Files.DOC_TYPES);
+    }
+
     @Override
     int firstOffset() {
         return -15;
