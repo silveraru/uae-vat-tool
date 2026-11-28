@@ -69,7 +69,8 @@ fi
 script="$(pwd)/reset.sh"
 if ! crontab -l 2>/dev/null | grep -qF "$script"; then
   echo "Scheduling the nightly reset"
-  (crontab -l 2>/dev/null; echo "0 23 * * * $script >> $(pwd)/reset.log 2>&1") | crontab -
+  # crontab -l fails when there is no crontab yet, which set -e would otherwise turn into a silent exit.
+  (crontab -l 2>/dev/null || true; echo "0 23 * * * $script >> $(pwd)/reset.log 2>&1") | crontab -
 fi
 
 site=$(grep '^SITE_URL=' .env | cut -d= -f2-)
