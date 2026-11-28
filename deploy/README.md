@@ -5,8 +5,8 @@ everything: the app, its API under `/api` and the sign-in pages from Keycloak. T
 
 - **On your Mac**, through Tailscale Funnel. Free and quick, but the site is only up while the Mac is
   on, awake and online. See [On your Mac](#on-your-mac-free).
-- **On AWS**, one EC2 server that `deploy/aws.sh` creates and sets up from your Mac. Always on, about
-  $35–45 a month. See [On AWS](#on-aws).
+- **On AWS**, one small EC2 server that `deploy/aws.sh` creates and sets up from your Mac. Always on,
+  and it fits AWS's Free plan. See [On AWS](#on-aws).
 - **On a server** that is always on, such as a free Oracle Cloud machine. Caddy gets the HTTPS
   certificate itself. See [1. Create the server](#1-create-the-server-about-15-minutes).
 
@@ -64,43 +64,63 @@ Docker Desktop has.
 
 ## On AWS
 
-`deploy/aws.sh` makes one EC2 server in the UAE region (`me-central-1`). It's a `t4g.medium` (2 Arm
-vCPUs, 4 GB), with a 30 GB disk, a fixed public IP, and a firewall that opens only 80 and 443 to
-everyone and SSH to your Mac's current address. It then runs `setup.sh` on it. The address is
-`https://<ip with dashes>.sslip.io`, which always resolves to that IP, so no DNS sign-up is needed.
+`deploy/aws.sh` makes one small EC2 server in your AWS profile's region and starts the demo on it:
 
-AWS bills the card on your account monthly, by the hour the server exists: roughly $35–45 a month,
-plus UAE VAT if it applies. Nothing is charged after `deploy/aws.sh down`.
+- a `t4g.small`, with 2 Arm vCPUs and 2 GB of memory, which is on AWS's Free Tier list;
+- a 20 GB encrypted disk, 4 GB of swap and a fixed public IP;
+- a firewall that opens ports 80 and 443 to everyone, and SSH only to your Mac's current address.
+
+The address is `https://<ip with dashes>.sslip.io`. It always resolves to that IP, so no DNS sign-up
+is needed.
+
+2 GB is tight for this app, so the server builds nothing. The script builds the backend and web
+images on your Mac from the current commit and sends them over SSH. The server takes the compose file
+and the Keycloak realm from GitHub at that same commit, so push before you deploy. On a machine with
+less than 3 GB, `setup.sh` also writes smaller memory settings to `deploy/.env`: the Java heaps, a
+MinIO limit, Postgres's buffers and fewer idle database connections. With those settings the demo
+used about 1.5 GB in a local test, both while building the demo year and during the demo-tour test.
+
+**Cost.** The server runs on standard CPU credits, so AWS never bills extra CPU time; if it's busy
+for hours, it slows down instead. On AWS's Free plan nothing is charged: the server, disk and IP come
+out of your credits, about $21 a month in Sydney ($15.48 for the server, $1.92 for the disk and $3.65
+for the IP), so $100 lasts about four and a half months. When the credits or the plan's six months
+run out, AWS closes the account and the site stops. On an ordinary paid account, the same costs go to
+your card until `deploy/aws.sh down`.
 
 Once:
 
-1. Create an AWS account at <https://aws.amazon.com> and choose the paid plan. In
-   **Billing → Budgets**, add a monthly cost budget, for example $50, with an email alert.
-2. UAE is an opt-in region. In the console, open your account name → **Account** → **AWS Regions**,
-   and enable **Middle East (UAE)**. It takes a few minutes.
-3. `brew install awscli`, then `aws login` and sign in in the browser. Check with
-   `aws sts get-caller-identity`.
+1. `brew install awscli`
+2. `aws login --profile uaevat-demo`, then sign in to the AWS account the demo should run in. The
+   script always uses this profile, so an account the CLI uses by default is never touched. Set
+   `AWS_PROFILE` to use another profile.
 
-Then push the code, because the server clones it from GitHub, on the branch you have checked out:
+   On AWS's Free plan, a project can only use the one region AWS gave it, chosen from the country in
+   your contact address: Sydney for India, Stockholm for the UAE. If sign-in says the region isn't
+   supported for your project, run it again with that region, for example
+   `aws login --profile uaevat-demo --region ap-southeast-2`.
+
+Then, with Docker Desktop running:
 
 ```bash
 git push
 deploy/aws.sh up
 ```
 
-The first run takes 20 to 30 minutes, most of it the build on the server. The address is printed at
-the end. It's ready when the backend logs `Demo year ready`.
+It first prints the account it's about to use. The first run takes about 15 minutes: building on the
+Mac, sending the images, installing Docker on the server and building the demo year. It ends with
+the address once the demo is ready.
 
 | To | Run |
 | --- | --- |
-| Pick up pushed code changes | `deploy/aws.sh update` |
+| Deploy the current commit (push it first) | `deploy/aws.sh update` |
 | Open a shell on the server | `deploy/aws.sh ssh` |
 | Follow the backend's log | `deploy/aws.sh ssh 'sudo docker compose -f uae-vat-tool/deploy/docker-compose.yml logs -f backend'` |
-| Delete it all and stop paying | `deploy/aws.sh down` |
+| Delete it all | `deploy/aws.sh down` |
 
-What the script made is listed in `deploy/.aws-state` (git-ignored), and the SSH key is
-`~/.ssh/uaevat-demo.pem`. If your Mac's IP address changes, `update` and `ssh` let the new one in.
-Set `AWS_REGION` to use another region.
+What the script made is listed in `deploy/.aws-state` (git-ignored), with the profile and region it
+used. The SSH key is `~/.ssh/uaevat-demo.pem`. If your Mac's IP address changes, `update` and `ssh`
+let the new one in. Before the first `up`, `AWS_REGION` overrides the profile's region, and
+`INSTANCE_TYPE` picks a bigger server, such as `c7i-flex.large` for 4 GB.
 
 ## 1. Create the server (about 15 minutes)
 

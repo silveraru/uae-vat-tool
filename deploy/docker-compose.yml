@@ -43,6 +43,8 @@ services:
       APP_STORAGE_ACCESS_KEY: vatminio
       APP_STORAGE_SECRET_KEY: ${MINIO_PASSWORD}
       APP_CRYPTO_LOCAL_MASTER_KEY: ${MASTER_KEY}
+      # Java memory. setup.sh caps it in deploy/.env on a machine with less than 3 GB.
+      JAVA_OPTS: ${BACKEND_JAVA_OPTS:--XX:MaxRAMPercentage=40}
     volumes:
       - backenddata:/data
     depends_on:
@@ -52,6 +54,8 @@ services:
 
   postgres:
     image: postgres:16
+    # 128MB is Postgres's own default. setup.sh lowers it on a small machine.
+    command: ["postgres", "-c", "shared_buffers=${PG_SHARED_BUFFERS:-128MB}"]
     shm_size: 1g
     environment:
       POSTGRES_DB: uaevat
@@ -77,6 +81,8 @@ services:
     environment:
       MINIO_ROOT_USER: vatminio
       MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD}
+      # A soft memory limit for the Go runtime. Empty means none; setup.sh sets one on a small machine.
+      GOMEMLIMIT: ${MINIO_GOMEMLIMIT:-}
     volumes: [miniodata:/data]
     restart: unless-stopped
 
@@ -93,6 +99,8 @@ services:
       KC_PROXY_HEADERS: xforwarded
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      # Java heap. Empty keeps Keycloak's own default, 70% of the machine's memory; setup.sh caps it on a small one.
+      JAVA_OPTS_KC_HEAP: ${KEYCLOAK_HEAP:-}
     volumes:
       - ../infra/keycloak/uaevat-realm.json:/opt/keycloak/data/import/uaevat-realm.json:ro
     depends_on:

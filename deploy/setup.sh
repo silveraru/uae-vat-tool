@@ -2,6 +2,7 @@
 # Sets up the public demo on a fresh Ubuntu server (Oracle Cloud, AWS EC2 via deploy/aws.sh, or any other).
 # Run it from the repository, as a user that can sudo:   deploy/setup.sh https://your-name.duckdns.org
 # Running it again later rebuilds and restarts with the latest code, keeping the data and secrets.
+# With NO_BUILD=1 it builds nothing and starts the images already loaded on the server (deploy/aws.sh does this).
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -43,8 +44,26 @@ elif [ -n "$site_url" ] && ! grep -qx "SITE_URL=${site_url%/}" .env; then
   exit 1
 fi
 
-echo "Building and starting. The first build takes several minutes."
-$DOCKER compose up -d --build --remove-orphans
+# With less than 3 GB of memory (a 2 GB server), cap what the Java heaps, MinIO, Postgres and the backend's
+# idle database connections may take, once. Delete these lines from deploy/.env after moving to a bigger machine.
+mem_mb=$(awk '/^MemTotal:/ {print int($2 / 1024)}' /proc/meminfo)
+if [ "$mem_mb" -lt 3072 ] && ! grep -q '^BACKEND_JAVA_OPTS=' .env; then
+  echo "Only $mem_mb MB of memory: writing smaller memory settings to deploy/.env"
+  cat >> .env <<'EOF'
+BACKEND_JAVA_OPTS="-XX:+UseSerialGC -Xmx448m -XX:+ExitOnOutOfMemoryError -Dspring.datasource.hikari.maximum-pool-size=10 -Dspring.datasource.hikari.minimum-idle=2"
+KEYCLOAK_HEAP="-Xms64m -Xmx320m"
+MINIO_GOMEMLIMIT=128MiB
+PG_SHARED_BUFFERS=64MB
+EOF
+fi
+
+if [ "${NO_BUILD:-}" = "1" ]; then
+  echo "Starting the images already on this server"
+  $DOCKER compose up -d --no-build --remove-orphans
+else
+  echo "Building and starting. The first build takes several minutes."
+  $DOCKER compose up -d --build --remove-orphans
+fi
 
 # Every night at 03:00 Dubai time (23:00 UTC) the demo starts again from a fresh demo year.
 script="$(pwd)/reset.sh"
