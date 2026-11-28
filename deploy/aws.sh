@@ -122,7 +122,8 @@ up() {
     echo "Creating SSH key $KEY_FILE"
     mkdir -p "$HOME/.ssh"
     (umask 077; aws ec2 create-key-pair --key-name "$NAME" --key-type ed25519 --query KeyMaterial > "$KEY_FILE")
-    save KEY_NAME "$NAME"
+    KEY_NAME="$NAME"
+    save KEY_NAME "$KEY_NAME"
   fi
 
   if [ -z "${SG_ID:-}" ]; then
