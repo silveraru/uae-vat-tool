@@ -62,11 +62,16 @@ deploy() {
     exit 1
   fi
 
+  # Built from a copy of exactly that commit: the whole repository, wherever this script is run from.
   echo "Building the images on this Mac from commit ${sha:0:7}"
-  git archive "$sha" | docker build -q --platform "linux/$ARCH" -f deploy/backend.Dockerfile \
-    -t uaevat-aws-backend - >/dev/null
-  git archive "$sha" | docker build -q --platform "linux/$ARCH" -f deploy/web.Dockerfile \
-    --build-arg SITE_URL="$site" -t uaevat-aws-web - >/dev/null
+  local src
+  src="$(mktemp -d)"
+  git -C "$(git rev-parse --show-toplevel)" archive "$sha" | tar -x -C "$src"
+  docker build -q --platform "linux/$ARCH" -f "$src/deploy/backend.Dockerfile" \
+    -t uaevat-aws-backend "$src" >/dev/null
+  docker build -q --platform "linux/$ARCH" -f "$src/deploy/web.Dockerfile" \
+    --build-arg SITE_URL="$site" -t uaevat-aws-web "$src" >/dev/null
+  rm -rf "$src"
 
   echo "Sending them to the server. This takes a few minutes."
   ssh_server 'command -v docker >/dev/null || curl -fsSL https://get.docker.com | sudo sh >/dev/null'
